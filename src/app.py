@@ -8,8 +8,12 @@ import plotly.express as px
 from .database import seed_sample_data, run_query, get_schema
 from .nl_to_sql import natural_language_to_sql
 
-# Seed on startup
-seed_sample_data()
+
+@st.cache_resource
+def _init_db():
+    seed_sample_data()
+
+_init_db()
 
 st.set_page_config(page_title="NL→SQL Data Bot", page_icon="🔍", layout="wide")
 st.title("NL→SQL Data Analysis Bot")

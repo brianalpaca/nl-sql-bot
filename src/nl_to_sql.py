@@ -1,6 +1,7 @@
 """
 Natural language → SQL via Claude. Returns validated SQL + explanation.
 """
+import json
 import re
 import anthropic
 from .database import get_schema
@@ -40,7 +41,6 @@ def natural_language_to_sql(question: str) -> dict:
     if not json_match:
         raise ValueError(f"Model did not return JSON. Raw output:\n{raw}")
 
-    import json
     parsed = json.loads(json_match.group())
 
     # Safety: reject non-SELECT queries

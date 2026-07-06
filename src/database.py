@@ -4,13 +4,15 @@ DuckDB setup + sample data seeding.
 import duckdb
 import pandas as pd
 import os
+from pathlib import Path
 
-DB_PATH = os.getenv("DUCKDB_PATH", "./data/analytics.duckdb")
+_DEFAULT_DB_PATH = Path(__file__).parent.parent / "data" / "analytics.duckdb"
+DB_PATH = Path(os.getenv("DUCKDB_PATH", str(_DEFAULT_DB_PATH)))
 
 
 def get_conn() -> duckdb.DuckDBPyConnection:
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    return duckdb.connect(DB_PATH)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    return duckdb.connect(str(DB_PATH))
 
 
 def seed_sample_data():
@@ -105,18 +107,21 @@ def seed_sample_data():
 
 def get_schema() -> str:
     conn = get_conn()
-    tables = conn.execute("SHOW TABLES").fetchall()
-    schema_parts = []
-    for (table_name,) in tables:
-        cols = conn.execute(f"DESCRIBE {table_name}").fetchall()
-        col_defs = ", ".join(f"{c[0]} {c[1]}" for c in cols)
-        schema_parts.append(f"Table: {table_name}({col_defs})")
-    conn.close()
-    return "\n".join(schema_parts)
+    try:
+        tables = conn.execute("SHOW TABLES").fetchall()
+        schema_parts = []
+        for (table_name,) in tables:
+            cols = conn.execute(f"DESCRIBE {table_name}").fetchall()
+            col_defs = ", ".join(f"{c[0]} {c[1]}" for c in cols)
+            schema_parts.append(f"Table: {table_name}({col_defs})")
+        return "\n".join(schema_parts)
+    finally:
+        conn.close()
 
 
 def run_query(sql: str) -> pd.DataFrame:
     conn = get_conn()
-    df = conn.execute(sql).df()
-    conn.close()
-    return df
+    try:
+        return conn.execute(sql).df()
+    finally:
+        conn.close()
